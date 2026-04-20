@@ -1,4 +1,5 @@
 from io import BytesIO
+from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -6,10 +7,12 @@ from PIL import Image, UnidentifiedImageError
 
 try:
     # When running from project root (e.g., `uvicorn backend.main:app --reload`)
-    from .utils import build_risk_assessment, predict_anemia
+    from .tflite_runner import AnemiaTFLiteRunner
+    from .utils import risk_from_probability
 except ImportError:  # pragma: no cover
     # When running from within `backend/` (e.g., `uvicorn main:app --reload`)
-    from utils import build_risk_assessment, predict_anemia
+    from tflite_runner import AnemiaTFLiteRunner
+    from utils import risk_from_probability
 
 MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024  # 5 MB
 
@@ -17,8 +20,8 @@ app = FastAPI(
     title="Non-Invasive AI-Based Anemia Risk Detection System",
     description=(
         "Backend service for non-invasive anemia risk estimation using "
-        "palm and lip images. The current version uses a placeholder "
-        "probability generator instead of a real AI model."
+        "a single palm image. Inference runs using a TensorFlow Lite model "
+        "via the lightweight tflite-runtime."
     ),
     version="1.0.0",
 )
@@ -38,6 +41,17 @@ async def root():
         "status": "API Running",
         "message": "Anemia Detection Backend is Active",
     }
+
+
+def _load_runner() -> AnemiaTFLiteRunner:
+    model_path = Path(__file__).resolve().parent / "model" / "anemia_model.tflite"
+    return AnemiaTFLiteRunner(model_path)
+
+
+try:
+    RUNNER = _load_runner()
+except Exception:
+    RUNNER = None
 
 
 def _validate_upload_file(file: UploadFile, field_name: str) -> None:
@@ -78,7 +92,6 @@ async def _read_and_preprocess_image(file: UploadFile, field_name: str) -> Image
     try:
         image = Image.open(BytesIO(raw_bytes))
         image = image.convert("RGB")
-        image = image.resize((224, 224))
     except UnidentifiedImageError as exc:
         raise HTTPException(
             status_code=400,
@@ -96,24 +109,33 @@ async def _read_and_preprocess_image(file: UploadFile, field_name: str) -> Image
 @app.post("/predict")
 async def predict(
     palm_image: UploadFile = File(...),
-    lip_image: UploadFile = File(...),
 ):
     _validate_upload_file(palm_image, "palm_image")
-    _validate_upload_file(lip_image, "lip_image")
 
     try:
-        palm_processed = await _read_and_preprocess_image(palm_image, "palm_image")
-        lip_processed = await _read_and_preprocess_image(lip_image, "lip_image")
+        if RUNNER is None:
+            raise HTTPException(
+                status_code=500,
+                detail=(
+                    "Model is not loaded. Place `anemia_model.tflite` in `backend/model/` "
+                    "and restart the backend."
+                ),
+            )
 
-        probability = predict_anemia(palm_processed, lip_processed)
+        palm_pil = await _read_and_preprocess_image(palm_image, "palm_image")
+        input_tensor = RUNNER.preprocess(palm_pil)
+        probability = RUNNER.predict_probability(input_tensor)
         if not (0.0 <= probability <= 1.0):
             raise HTTPException(
                 status_code=500,
                 detail="Internal prediction error: probability out of range.",
             )
 
-        assessment = build_risk_assessment(probability)
-        return assessment
+        risk = risk_from_probability(probability)
+        return {
+            "probability": float(round(float(probability), 6)),
+            "risk": risk,
+        }
     except HTTPException:
         raise
     except Exception as exc:

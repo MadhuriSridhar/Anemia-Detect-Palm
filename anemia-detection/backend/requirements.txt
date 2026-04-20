@@ -3,3 +3,9 @@ uvicorn[standard]>=0.30.0
 pydantic>=2.7.0
 python-multipart>=0.0.9
 pillow>=10.0.0
+numpy>=1.26.0,<2.0.0
+
+# Windows note:
+# `tflite-runtime` wheels are typically not published for Windows on PyPI.
+# On Windows, we use TensorFlow's built-in TFLite interpreter instead.
+tensorflow>=2.16.0

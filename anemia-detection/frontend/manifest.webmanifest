@@ -1,0 +1,10 @@
+{
+  "name": "Anemia Risk Screening",
+  "short_name": "AnemiaCheck",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f5f7fb",
+  "theme_color": "#2196f3",
+  "icons": []
+}
+

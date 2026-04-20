@@ -8,6 +8,7 @@
     />
     <title>Non-Invasive AI-Based Anemia Risk Detection System</title>
     <link rel="stylesheet" href="style.css" />
+    <link rel="manifest" href="manifest.webmanifest" />
   </head>
   <body>
     <div class="app-container">
@@ -17,8 +18,7 @@
             Non-Invasive AI-Based Anemia Risk Detection System
           </h1>
           <p id="app-subtitle" data-i18n="subtitle">
-            Upload palm and lip images to receive a non-invasive anemia risk
-            screening.
+            Upload a palm image to receive a non-invasive anemia risk screening.
           </p>
         </div>
         <div class="header-actions">
@@ -57,9 +57,9 @@
               </div>
             </div>
             <div class="instruction-item">
-              <div class="emoji-badge" aria-hidden="true">👄</div>
-              <div class="instruction-text" data-i18n="instLips">
-                Lips clear
+              <div class="emoji-badge" aria-hidden="true">📷</div>
+              <div class="instruction-text" data-i18n="instFocus">
+                Clear photo
               </div>
             </div>
             <div class="instruction-item">
@@ -83,45 +83,34 @@
                   <div class="upload-icon">✋</div>
                   <div class="upload-camera">📷</div>
                 </div>
-                <div class="upload-text" data-i18n="uploadPalm">Choose</div>
+                <div class="upload-text" data-i18n="uploadPalm">
+                  Capture Palm (Camera)
+                </div>
               </div>
               <input
                 id="palmInput"
                 type="file"
                 accept="image/*"
+                capture="environment"
                 hidden
               />
+            </label>
+            <label class="upload-box upload-box-secondary" for="palmGalleryInput">
+              <div class="upload-placeholder">
+                <div class="upload-visual" aria-hidden="true">
+                  <div class="upload-icon">🖼️</div>
+                  <div class="upload-camera">✋</div>
+                </div>
+                <div class="upload-text" data-i18n="uploadPalmGallery">
+                  Choose Palm From Gallery
+                </div>
+              </div>
+              <input id="palmGalleryInput" type="file" accept="image/*" hidden />
             </label>
             <div class="preview-container" id="palmPreviewContainer">
               <img id="palmPreview" alt="Palm preview" />
             </div>
             <p class="validation-message" id="palmError"></p>
-          </div>
-
-          <div class="card upload-card">
-            <h2 data-i18n="lipTitle">Lip Image</h2>
-            <p class="hint" data-i18n="lipHint">
-              Upload a clear photo of your lips (JPG or PNG, max 5MB).
-            </p>
-            <label class="upload-box" for="lipInput">
-              <div class="upload-placeholder">
-                <div class="upload-visual" aria-hidden="true">
-                  <div class="upload-icon">👄</div>
-                  <div class="upload-camera">📷</div>
-                </div>
-                <div class="upload-text" data-i18n="uploadLip">Choose</div>
-              </div>
-              <input
-                id="lipInput"
-                type="file"
-                accept="image/*"
-                hidden
-              />
-            </label>
-            <div class="preview-container" id="lipPreviewContainer">
-              <img id="lipPreview" alt="Lip preview" />
-            </div>
-            <p class="validation-message" id="lipError"></p>
           </div>
         </section>
 
